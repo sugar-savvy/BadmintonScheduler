@@ -1,0 +1,48 @@
+-- 1. Coaches Profiles
+CREATE TABLE coaches (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  avatar_url TEXT,
+  rating DECIMAL(3,2),
+  bio TEXT,
+  specialties TEXT[], -- e.g. ['Drills', 'Footwork', 'Double Strategy']
+  pricing_individual INTEGER NOT NULL DEFAULT 50,
+  pricing_group INTEGER NOT NULL DEFAULT 15,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Player Profiles (linked to Supabase Auth)
+CREATE TABLE player_profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  skill_level TEXT NOT NULL DEFAULT 'Intermediate', -- Beginner, Intermediate, Advanced
+  wallet_balance DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Court Schedules & Slots
+CREATE TABLE sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  coach_id UUID REFERENCES coaches(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  description TEXT,
+  date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  court_number INTEGER NOT NULL, -- e.g. Court 1, Court 2, etc.
+  price DECIMAL(10,2) NOT NULL,
+  max_players INTEGER NOT NULL DEFAULT 6,
+  type TEXT NOT NULL DEFAULT 'group', -- 'group' or 'private'
+  status TEXT NOT NULL DEFAULT 'scheduled', -- 'scheduled', 'completed', 'cancelled'
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. Bookings Junction Table (Multi-player attendance list)
+CREATE TABLE session_bookings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  player_id UUID NOT NULL REFERENCES player_profiles(id) ON DELETE CASCADE,
+  booked_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(session_id, player_id) -- Prevents double booking
+);
